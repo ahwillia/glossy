@@ -164,7 +164,7 @@ def fig_congruence():
 def fig_views():
     p = dict(ks=2.53, albedo=0.26, scale=1.41)
     views = [("surface 1", 0, dict()), ("shifted", 0, dict(dx=170, dy=60)), ("shifted", 0, dict(dx=333, dy=401)),
-             ("mirrored", 0, dict(mirror=True)), ("surface 2", 1, dict()), ("surface 3", 2, dict())]
+             ("surface 2", 1, dict()), ("surface 3", 2, dict()), ("surface 4", 3, dict())]
     fig, ax = plt.subplots(1, 6, figsize=(6.3, 1.32))
     plt.subplots_adjust(left=0.005, right=0.995, top=0.84, bottom=0.01, wspace=0.04)
     for a, (t, k, v) in zip(ax, views):

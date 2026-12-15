@@ -6,7 +6,4 @@ mitsuba>=3.5          # only for re-rendering (python/render.py); the app and fi
 # Tests and simulation (run webapp/*.js in Python)
 pytest
 mini-racer
-# Model fitting (python/fit.py)
-jax
-optax
-psyphy @ git+https://github.com/flatironinstitute/psyphy.git
+# Model fitting (WPPM) is done separately, from the session files; see README.md, "Data format".

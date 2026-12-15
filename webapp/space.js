@@ -1,6 +1,6 @@
 // Written by python/build_web.py. The stimulus space (python/space.py); do not edit by hand.
 window.SPACE = {
- "version": "mitsuba-proto-2",
+ "version": "glossy-3",
  "ks_max": 6.0,
  "albedo_min": 0.08,
  "albedo_max": 0.6,
@@ -9,8 +9,8 @@ window.SPACE = {
  "white_point": 0.9,
  "n": 256,
  "source_n": 512,
- "exposure": 1.281560708439681,
- "n_surfaces": 8,
+ "exposure": 1.2856305461713882,
+ "n_surfaces": 16,
  "planes": {
   "gloss_albedo": [
    "gloss",

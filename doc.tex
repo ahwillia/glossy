@@ -202,12 +202,12 @@ the view and the mean, SD, skewness, kurtosis and clipped fraction of every imag
 \section{Views: which patch of which surface}
 \label{sec:views}
 
-Each image shows a \emph{view}: one of the \hiSurfaces{} surfaces, shifted by $(d_x, d_y)$ render pixels and
-optionally mirrored left-right (Figure~\ref{fig:views}). The surface is periodic and the camera and lighting do not
+Each image shows a \emph{view}: one of the \hiSurfaces{} surfaces, shifted by $(d_x, d_y)$ render pixels
+(Figure~\ref{fig:views}). The surface is periodic and the camera and lighting do not
 depend on position, so every shifted view is an exact rendering of another patch of the surface (262{,}144 per
 surface). Rotations would change the apparent light direction (a 180° rotation lights the surface from below, which
-can make bumps look like dents), so they are not used; a left-right mirror is nearly safe, but the studio is not
-exactly symmetric, so mirroring is optional. Two shifted views of one surface share much of their content,
+can make bumps look like dents), so they are not used; nor is mirroring, because the studio is not left-right
+symmetric, so a mirrored image would be lit slightly differently. Two shifted views of one surface share much of their content,
 especially at small magnification, so their histograms are nearly the same, unlike those of different surfaces.
 
 \begin{figure}[h]
@@ -328,16 +328,15 @@ matters only until the neighbour rule takes over, and not at all in a subject's 
 
 \begin{enumerate}
   \item Choose the condition on the start screen: menus set the plane, the highlights (congruent or rotated), the
-        views (designs 1, 2, 2b and 3 of Section~\ref{sec:views}) and the number of trials. Their defaults, the
-        value of the fixed third variable (\cmd{fixed}) and optional mirroring (\cmd{mirror}) are in
-        \cmd{webapp/config.js}. The session's data record the condition actually run.
+        views (designs 1, 2, 2b and 3 of Section~\ref{sec:views}) and the number of trials. Their defaults and the
+        value of the fixed third variable (\cmd{fixed}) are in \cmd{webapp/config.js}. The session's data record the condition actually run.
   \item Open \cmd{webapp/index.html} in Chrome (full screen), enter a subject ID and press Start. Respond with the
         arrow keys (up, left, right) or by clicking. The images are shown for 1 second. Set \cmd{n\_trials} for a
         short session.
-  \item Download the JSONL at the end and keep each condition's sessions in its own folder (the analysis and fitting
-        code refuse to pool conditions). \cmd{python python/analyze.py <folder>} plots proportion correct against
-        distance along each axis; \cmd{python python/fit.py <folder>} fits the WPPM (adapted from the surface kit;
-        it needs psyphy) and draws the threshold ellipses.
+  \item Download the JSONL at the end and keep each condition's sessions in its own folder (the analysis code
+        refuses to pool conditions). \cmd{python python/analyze.py <folder>} plots proportion correct against
+        distance along each axis. Model fitting (the WPPM) is done separately from these files; the README
+        describes their format.
 \end{enumerate}
 To change the space (roughness, environment, surfaces), edit \cmd{SETTINGS\_HI} in \cmd{python/render.py}, then
 run \cmd{render.py -{}-hires}, \cmd{build\_web.py} and \cmd{make\_space\_figures.py}.

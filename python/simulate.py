@@ -1,7 +1,7 @@
 """Simulate sessions of the interleaved placement (webapp/placement.js, run as JavaScript) with a simulated observer.
 
     python python/simulate.py                          # 2,000 trials, prints how the placement behaves
-    python python/simulate.py --trials 6000 --out sim  # also writes sim/sim.jsonl in the app's format (fit.py reads it)
+    python python/simulate.py --trials 6000 --out sim  # also writes sim/sim.jsonl in the app's trial format
 
 Reports where the trials land: the observer's true proportion correct on each placed trial (the informative range
 is roughly 0.45-0.85), how many trials each reference took, and how many references bracketed their threshold or

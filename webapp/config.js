@@ -25,20 +25,18 @@ window.CONFIG = {
   // highlights are those of the same surface but in the wrong places (incongruent gloss).
   highlights: "congruent",
 
-  // Which part of which surface each image shows. 8 high-resolution surfaces are rendered.
+  // Which part of which surface each image shows. 16 high-resolution surfaces are rendered.
   // surface_mode: "fixed" (surface fixed_surface for every image), "per_trial" (a random surface per trial, shared
   //   by its three images), "per_image" (a random surface for each image).
   // shift: "none" (the same patch), "per_trial" (a random patch per trial, shared by its three images) or
   //   "per_image" (a different random patch for each image). The surface is periodic, so every patch is an exact
-  //   rendering. mirror: true also mirrors left-right at random (at the same level as shift); the studio light is
-  //   not quite symmetric, so a mirrored image is very nearly, not exactly, the same lighting.
+  //   rendering. (Rotating or mirroring would change the apparent light direction, so neither is used.)
   // Design 1: fixed / none. Design 2 (default): per_trial / per_trial. Design 2b: fixed / per_image.
   // Design 3: per_image / per_image. The start screen's "Views" menu sets these two together.
   // Keep each condition's data in its own folder: fits pool every file in a folder, and refuse to mix conditions.
   surface_mode: "per_trial",   // default: a random surface each trial ...
   fixed_surface: 0,
   shift: "per_trial",          // ... and a random patch of it, shared by the trial's three images
-  mirror: false,
 
   // ---- luminance ----
   // Image values v in [-1, 1] are linear luminance L = 0.5 + 0.5 v (fraction of display white).

@@ -241,7 +241,8 @@ def check_magnification(seed=1, s=SETTINGS, k=2):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--surfaces", type=int, default=16, help="number of random surfaces (seeds 1..N)")
+    ap.add_argument("--surfaces", type=int, default=16, help="number of random surfaces (seeds first..N)")
+    ap.add_argument("--first", type=int, default=1, help="first seed to render (to add surfaces to an existing set)")
     ap.add_argument("--out", default=os.path.join(KIT, "renders"))
     ap.add_argument("--spp", type=int, default=None)
     ap.add_argument("--check", action="store_true", help="only run the linearity check")
@@ -268,7 +269,7 @@ def main():
         print(json.dumps(dict(linearity=res["results"], one_pass=res["one_pass"]), indent=1))
         return
     os.makedirs(a.out, exist_ok=True)
-    for seed in range(1, a.surfaces + 1):
+    for seed in range(a.first, a.surfaces + 1):
         t = time.time()
         D, S = components(seed, s)
         np.savez_compressed(os.path.join(a.out, f"surface_{seed:03d}.npz"), D=D, S=S)

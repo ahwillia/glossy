@@ -127,21 +127,21 @@ const App = (() => {
   function condition() {
     const vy = SP.planes[C.plane], third = ["gloss", "albedo", "scale"].find(v => !vy.includes(v));
     return `${C.plane} | ${third}=${C.fixed[third]} | highlights=${C.highlights} | surfaces=${C.surface_mode} | `
-         + `shift=${C.shift}${C.mirror ? "+mirror" : ""}`;
+         + `shift=${C.shift}`;
   }
 
-  // One view { surface, dx, dy, mirror } per image (config: surface_mode, shift, mirror).
+  // One view { surface, dx, dy } per image (config: surface_mode, shift).
   function makeViews() {
     const nS = SP.n_surfaces, src = SP.source_n;
     const surf = { fixed: () => C.fixed_surface % nS, per_trial: null, per_image: null }[C.surface_mode];
     if (surf === undefined) throw new Error(`unknown surface_mode "${C.surface_mode}"`);
     if (!["none", "per_trial", "per_image"].includes(C.shift)) throw new Error(`unknown shift "${C.shift}"`);
     const trialSurface = randint(nS);
-    const pick = () => ({ dx: randint(src), dy: randint(src), mirror: !!C.mirror && rand() < 0.5 });
+    const pick = () => ({ dx: randint(src), dy: randint(src) });
     const trialShift = pick();
     return [0, 1, 2].map(() => {
       const surface = C.surface_mode === "fixed" ? surf() : C.surface_mode === "per_trial" ? trialSurface : randint(nS);
-      const sh = C.shift === "none" ? { dx: 0, dy: 0, mirror: false } : C.shift === "per_trial" ? trialShift : pick();
+      const sh = C.shift === "none" ? { dx: 0, dy: 0 } : C.shift === "per_trial" ? trialShift : pick();
       return Object.assign({ surface }, sh);
     });
   }
@@ -322,7 +322,7 @@ const App = (() => {
         predicted_threshold: tr.info ? tr.info.predicted_threshold : null,
         ref_material: (p => ({ ks: r6(p.ks), albedo: r6(p.albedo), scale: r6(p.scale) }))(Surface.params(tr.ref[0], tr.ref[1], C.plane, C.fixed, SP)),
         probe_material: (p => ({ ks: r6(p.ks), albedo: r6(p.albedo), scale: r6(p.scale) }))(Surface.params(tr.probe[0], tr.probe[1], C.plane, C.fixed, SP)),
-        views: tr.views.map(v => ({ surface: RENDERS.surfaces[v.surface].name, dx: v.dx, dy: v.dy, mirror: v.mirror })),
+        views: tr.views.map(v => ({ surface: RENDERS.surfaces[v.surface].name, dx: v.dx, dy: v.dy })),
         realized_clipped: tr.images.map(im => r6(im.stats.clipped)),
         realized_mean: tr.images.map(im => r6(im.stats.mean)), realized_sd: tr.images.map(im => r6(im.stats.sd)),
         realized_skew: tr.images.map(im => r6(im.stats.skew)), realized_kurt: tr.images.map(im => r6(im.stats.kurt)),

@@ -10,7 +10,8 @@ An experiment measures one plane (two variables in the box, the third fixed; con
 Image of a point, from the high-resolution renders (python/render.py --hires: one period of the surface = 512
 pixels, components D and S):
   1. a view of the surface: surface k, shifted by (dx, dy) source pixels (the surface is periodic, so this is an
-     exactly rendered view of another patch), optionally mirrored left-right;
+     exactly rendered view of another patch (rotations and mirroring are not used: they change the apparent
+     direction of the light);
   2. magnification m: display pixel (i, j) samples the source at its centre + ((j, i) - 127.5) * 2/m, averaging
      2 x 2 bilinear samples spread over the pixel's footprint (at m = 1 this is exactly a 2 x 2 box average);
      a surface scaled by m in all three dimensions renders as the image magnified m times (render.py
@@ -32,7 +33,7 @@ KIT = os.path.join(HERE, "..")
 N = 256                                     # displayed image size
 
 SPACE = dict(
-    version="mitsuba-proto-2",
+    version="glossy-3",          # 16 surfaces, no mirroring
     ks_max=6.0,
     albedo_min=0.08,
     albedo_max=0.60,
@@ -88,15 +89,13 @@ def _bilinear(img, x, y):
             + fy * ((1 - fx) * img[y1, x0] + fx * img[y1, x1]))
 
 
-def resample(img, m, dx=0, dy=0, mirror=False, n=N):
+def resample(img, m, dx=0, dy=0, n=N):
     """The displayed view (n x n) of a periodic source image at magnification m (see the module docstring)."""
     src = img.shape[0]
     step = (src / n) / m                     # source pixels per display pixel
     c = (n - 1) / 2
     j = (np.arange(n) - c) * step
     U, V = np.meshgrid(j, j)                 # U: across (columns), V: down (rows)
-    if mirror:
-        U = -U
     cx, cy = (src - 1) / 2 + dx, (src - 1) / 2 + dy
     out = np.zeros((n, n))
     for ox in (-step / 4, step / 4):
@@ -106,10 +105,10 @@ def resample(img, m, dx=0, dy=0, mirror=False, n=N):
 
 
 def components(r, m, view=None, highlights="congruent"):
-    """Displayed D and S of render r for magnification m and view dict(dx, dy, mirror)."""
-    v = {**dict(dx=0, dy=0, mirror=False), **(view or {})}
-    D = resample(r["D"], m, v["dx"], v["dy"], v["mirror"])
-    S = resample(r["S"], m, v["dx"], v["dy"], v["mirror"])
+    """Displayed D and S of render r for magnification m and view dict(dx, dy)."""
+    v = {**dict(dx=0, dy=0), **(view or {})}
+    D = resample(r["D"], m, v["dx"], v["dy"])
+    S = resample(r["S"], m, v["dx"], v["dy"])
     if highlights == "rotated":
         S = S[::-1, ::-1]
     elif highlights != "congruent":

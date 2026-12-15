@@ -5,7 +5,7 @@
 // Each high-resolution surface (python/render.py --hires; one period = SPACE.source_n pixels) has two pre-rendered
 // luminance images: D, the diffuse component at albedo 1, and S, the specular component at specular strength 1.
 // The image of a point is made from them:
-//   1. a view: surface k shifted by (dx, dy) source pixels (periodic), optionally mirrored left-right;
+//   1. a view: surface k shifted by (dx, dy) source pixels (periodic);
 //   2. magnification m: display pixel (i, j) samples the source at its centre + ((j, i) - c) * step,
 //      step = (source_n / n) / m, averaging 2 x 2 bilinear samples over the pixel's footprint;
 //   3. highlights "rotated": S turned 180 degrees about the aperture centre (incongruent highlights);
@@ -41,7 +41,7 @@ const Surface = (() => {
 
   function resample(img, src, m, view, n) {
     const step = (src / n) / m, c = (n - 1) / 2, cx = (src - 1) / 2 + view.dx, cy = (src - 1) / 2 + view.dy;
-    const out = new Float64Array(n * n), o = step / 4, sgn = view.mirror ? -1 : 1;
+    const out = new Float64Array(n * n), o = step / 4;
     const bil = (x, y) => {
       const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
       const xa = ((x0 % src) + src) % src, ya = ((y0 % src) + src) % src, xb = (xa + 1) % src, yb = (ya + 1) % src;
@@ -51,7 +51,7 @@ const Surface = (() => {
     for (let i = 0; i < n; i++) {
       const V = (i - c) * step;
       for (let j = 0; j < n; j++) {
-        const U = sgn * (j - c) * step;
+        const U = (j - c) * step;
         out[i * n + j] = 0.25 * (bil(cx + U - o, cy + V - o) + bil(cx + U + o, cy + V - o)
                                + bil(cx + U - o, cy + V + o) + bil(cx + U + o, cy + V + o));
       }
@@ -59,7 +59,7 @@ const Surface = (() => {
     return out;
   }
 
-  // Displayed D and S for magnification m, a view { surface, dx, dy, mirror } and highlights mode.
+  // Displayed D and S for magnification m, a view { surface, dx, dy } and highlights mode.
   function components(m, view, highlights, sp) {
     const s = source(view.surface % RENDERS.surfaces.length), n = sp.n, src = RENDERS.n;
     const D = resample(s.D, src, m, view, n);

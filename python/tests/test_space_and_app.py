@@ -62,8 +62,8 @@ def _js_image(ctx, sp, p, view, hl):
 
 
 def _py_image(sp, r, p, view, hl):
-    D = V.resample(r["D"], p["scale"], view["dx"], view["dy"], view["mirror"], n=NDISP)
-    S = V.resample(r["S"], p["scale"], view["dx"], view["dy"], view["mirror"], n=NDISP)
+    D = V.resample(r["D"], p["scale"], view["dx"], view["dy"], n=NDISP)
+    S = V.resample(r["S"], p["scale"], view["dx"], view["dy"], n=NDISP)
     if hl == "rotated":
         S = S[::-1, ::-1]
     return 2 * np.minimum(1, sp["exposure"] * (p["albedo"] * D + p["ks"] * S)) - 1
@@ -81,10 +81,10 @@ def test_params_match(setup, plane):
 
 
 @pytest.mark.parametrize("view,hl,m", [
-    (dict(surface=0, dx=0, dy=0, mirror=False), "congruent", 1.0),
-    (dict(surface=1, dx=17, dy=40, mirror=False), "congruent", 1.37),
-    (dict(surface=2, dx=63, dy=5, mirror=True), "rotated", 2.0),
-    (dict(surface=0, dx=31, dy=31, mirror=True), "rotated", 1.0),
+    (dict(surface=0, dx=0, dy=0), "congruent", 1.0),
+    (dict(surface=1, dx=17, dy=40), "congruent", 1.37),
+    (dict(surface=2, dx=63, dy=5), "rotated", 2.0),
+    (dict(surface=0, dx=31, dy=31), "rotated", 1.0),
 ])
 def test_images_match(setup, view, hl, m):
     ctx, sp, dec = setup
@@ -103,7 +103,7 @@ def test_magnification_one_is_box_average(setup):
 
 def test_rotation_keeps_specular_pixels_in_aperture(setup):
     _, _, dec = setup
-    S = V.resample(dec[0]["S"], 1.5, 5, 9, False, n=NDISP)
+    S = V.resample(dec[0]["S"], 1.5, 5, 9, n=NDISP)
     c = (NDISP - 1) / 2
     i, j = np.mgrid[0:NDISP, 0:NDISP]
     inside = np.hypot(i - c, j - c) <= NDISP / 2 - 2
@@ -122,7 +122,7 @@ def test_shift_is_periodic_translation(setup):
 def app():
     def make(**cfg):
         base = dict(plane="gloss_albedo", fixed=dict(gloss=0.5, albedo=0.0, scale=0.0), highlights="congruent",
-                    surface_mode="fixed", fixed_surface=0, shift="none", mirror=False, aperture="circle",
+                    surface_mode="fixed", fixed_surface=0, shift="none", aperture="circle",
                     aperture_edge_px=4, catch_rate=0.0, n_directions=8, practice_magnitude=1.2, catch_magnitude=1.2,
                     staircase=dict(target_p=2 / 3, start_magnitude=0.8, down_step=0.08, down_step_final=0.04,
                                    reversals_to_shrink=4, min_magnitude=0.01, max_magnitude=2.0))
@@ -148,7 +148,7 @@ def _views(ctx, k=30):
 
 def test_views_experiment_1(app):
     for v in _views(app()):
-        assert all(x == dict(surface=0, dx=0, dy=0, mirror=False) for x in v)
+        assert all(x == dict(surface=0, dx=0, dy=0) for x in v)
 
 
 def test_views_per_trial(app):
@@ -157,12 +157,11 @@ def test_views_per_trial(app):
     assert len({(v[0]["surface"], v[0]["dx"], v[0]["dy"]) for v in vs}) > 20
 
 
-def test_views_per_image_with_mirror(app):
-    vs = _views(app(surface_mode="fixed", shift="per_image", mirror=True), 60)
+def test_views_per_image(app):
+    vs = _views(app(surface_mode="fixed", shift="per_image", mirror=True), 60)   # a leftover mirror setting is ignored
     assert all(x["surface"] == 0 for v in vs for x in v)
     assert sum(len({(x["dx"], x["dy"]) for x in v}) == 3 for v in vs) > 55
-    mir = [x["mirror"] for v in vs for x in v]
-    assert 0.3 < np.mean(mir) < 0.7
+    assert all(set(x) == {"surface", "dx", "dy"} for v in vs for x in v)
 
 
 def test_condition_names_the_fixed_variable(app):

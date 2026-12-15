@@ -3,7 +3,7 @@
 An observer has, at every point r of the box, a threshold ellipse: the reference-probe distance at which the
 oddity task is 2/3 correct, as a function of direction. Proportion correct at distance d along direction theta is
     p = lapse / 3 + (1 - lapse) * (1/3 + 2/3 * (1 - 2^-(d / tau(theta))^beta))
-(p = 2/3 at d = tau when lapse = 0). threshold_distances() is what fit.py compares fitted fields against.
+(p = 2/3 at d = tau when lapse = 0). threshold_distances() gives the true field, to compare fits against.
 """
 from __future__ import annotations
 

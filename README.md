@@ -9,8 +9,9 @@ studio environment, in a three-dimensional space of
 
 with optional **incongruent highlights** (the specular image rotated 180°, so the highlights no longer sit on the
 bumps that would produce them). A browser app runs a three-image odd-one-out task in one plane of the space at a
-time, and the Wishart process psychophysical model (WPPM, via [psyphy](https://github.com/flatironinstitute/psyphy))
-is fitted to the answers to give a field of threshold ellipses.
+time and saves every answer. Fitting a model of the threshold field, such as the Wishart process psychophysical
+model (WPPM, [psyphy](https://github.com/flatironinstitute/psyphy)), is done separately from the saved session files
+(see [Data format](#data-format)); this repository has no model-fitting dependencies.
 
 The plan is six fields: the three planes through the centre of the space, each with congruent and incongruent
 highlights. Two questions: does gloss help observers judge the size of the bumps (gloss × scale), and does gloss leak
@@ -48,14 +49,40 @@ Keep each condition's sessions in their own folder (the scripts refuse to pool c
 ```
 pip install -r requirements.txt
 python python/analyze.py data/alex/gloss_albedo_congruent    # accuracy vs distance along each axis
-python python/fit.py data/alex/gloss_albedo_congruent        # WPPM fit: threshold ellipses, held-out check
 python python/simulate.py --trials 2000                      # how the placement behaves with a simulated observer
 python -m pytest python/tests
 ```
 
+## Data format
+
+Each session is one JSONL file (one JSON object per line), downloaded at the end of the session (a CSV of the
+trials is also offered).
+
+- **First line, `type: "session"`:** subject, session, start time, browser and screen details, the full `config`
+  (as run, including the start-screen choices), the stimulus `space` (version, axes, exposure, render settings),
+  `condition` (a string naming the plane, the fixed third variable, the highlights, the surface and shift
+  settings), and `interleaved` (the placement settings, Sobol seed and start index).
+- **One line per trial, `type: "trial"`:**
+  - `ref_xy`, `probe_xy`: reference and odd-one-out in the plane's box coordinates, both in [-1, 1]
+    (python/space.py maps them to material parameters).
+  - `correct`, `response`, `odd_position`, `rt_ms` (from image onset), `shown_ms`, `response_input`.
+  - `practice`, `is_catch`, `placement` (`interleaved`, `catch`, `practice`, `staircase` or `plan`); practice
+    trials should be dropped before fitting, while catch trials can stay in or be used to estimate lapses.
+  - `ref_material`, `probe_material`: specular strength, albedo and magnification.
+  - `views`: the surface and shift of each of the three images.
+  - `realized_mean`, `realized_sd`, `realized_skew`, `realized_kurt`, `realized_clipped`: statistics of the
+    displayed luminance of each image.
+  - `ref_id`, `ref_trial`, `ref_start`, `ref_status_after`: the reference's placement history.
+- **Last line, `type: "placement_summary"`:** how many references were used, bracketed and capped.
+
+For a fit, the inputs are `ref_xy`, `probe_xy` and `correct` of the non-practice trials of one condition.
+`python/data.py` loads a folder of sessions into arrays and refuses to mix conditions. The app can also read a
+`webapp/plan.js` of model-chosen trials (`window.PLAN`), written by external fitting code. When there is one, those
+trials are run first.
+
 ## How the stimuli are made
 
-Each of 8 surfaces is rendered once (`python/render.py --hires`: one 512-pixel period of a periodic height map,
+Each of 16 surfaces is rendered once (`python/render.py --hires`: one 512-pixel period of a periodic height map,
 16,384 samples per pixel, direct lighting only) into a diffuse-only image `D` and a specular-only image `S`. Light
 adds linearly, so any material is exactly `L = min(1, E * (albedo * D + ks * S))`. A surface scaled up in all three
 dimensions renders as the same image magnified, so bump scale is resampling. Shifting the periodic surface gives
@@ -71,7 +98,7 @@ and the tests check that they agree.
 | `python/space.py` | the space and image construction (reference for `surface.js`) |
 | `python/build_web.py` | packs the renders into `webapp/renders.js` and writes `webapp/space.js` |
 | `python/make_space_figures.py` | figures and numbers for `doc.tex` |
-| `python/analyze.py`, `data.py`, `fit.py` | quick look at data; loading; WPPM fit |
+| `python/analyze.py`, `data.py` | quick look at data; loading session files (pools a folder, refuses mixed conditions) |
 | `python/simulate.py`, `observers.py` | placement simulation; simulated observers |
 | `renders/hires/` | the rendered components (`surface_00N.npz`) and their settings |
 | `envmaps/` | the HDR environment map (*Studio Small 09*, [Poly Haven](https://polyhaven.com/a/studio_small_09), CC0) |
@@ -79,7 +106,7 @@ and the tests check that they agree.
 ## Rebuilding the stimuli
 
 ```
-python python/render.py --hires --surfaces 8   # about 95 s per surface (Mitsuba 3, Apple-GPU backend on a Mac)
+python python/render.py --hires --surfaces 16  # about 95 s per surface (Mitsuba 3, Apple-GPU backend on a Mac)
 python python/build_web.py
 python python/make_space_figures.py            # a few minutes
 latexmk -pdf doc.tex
