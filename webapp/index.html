@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surface odd-one-out (Mitsuba prototype)</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { background: #bcbcbc; color: #111; font: 16px/1.45 system-ui, sans-serif; overflow: hidden; }
+  .screen { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; }
+  .screen.on { display: flex; }
+  .panel { max-width: 620px; padding: 24px 28px; background: rgba(255,255,255,0.85); border-radius: 8px; }
+  .panel label { display: block; margin: 10px 0 4px; }
+  .panel input { font: inherit; padding: 4px 6px; width: 240px; }
+  .panel select { font: inherit; padding: 3px 4px; }
+  button { font: inherit; padding: 6px 14px; margin: 12px 8px 0 0; cursor: pointer; }
+  #arena { position: absolute; }
+  #stim { position: absolute; inset: 0; }
+  #stim canvas { position: absolute; display: block; image-rendering: pixelated; cursor: pointer; }
+  #fix { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 32px monospace; line-height: 1;
+         color: #111; user-select: none; pointer-events: none; z-index: 1; }
+  #progress { position: absolute; bottom: 8px; right: 12px; font-size: 12px; opacity: 0.5; }
+  .small { font-size: 13px; opacity: 0.75; }
+</style>
+</head>
+<body>
+<div id="start" class="screen on"><div class="panel">
+  <h2 style="margin-top:0">Surface odd-one-out (pilot)</h2>
+  <p><span id="task-text"></span> Choose the odd one by clicking it or pressing <span id="keys">an arrow key</span>.
+     Keep your eyes on the central cross throughout each trial.
+     The first few trials are practice and are easy. Many later trials will be hard: just give your best guess.</p>
+  <label>Subject <input id="subject" autocomplete="off"></label>
+  <label>Session <input id="session" value="1" autocomplete="off"></label>
+  <fieldset id="choices" style="margin-top:14px; border:1px solid #bbb; border-radius:6px; padding:6px 12px 10px">
+    <legend class="small">Condition (defaults from config.js; saved with the data)</legend>
+    <label>Plane <select id="opt-plane"></select></label>
+    <label>Highlights <select id="opt-highlights"></select></label>
+    <label>Views <select id="opt-views"></select></label>
+    <label>Trials <input id="opt-trials" type="number" min="1" step="1" style="width:90px"></label>
+  </fieldset>
+  <button id="go">Start</button>
+  <p class="small" id="plan"></p>
+  <p class="small" id="meta"></p>
+</div></div>
+
+<div id="trial" class="screen">
+  <div id="arena"><div id="stim"></div></div>
+  <div id="fix">+</div>
+</div>
+
+<div id="pause" class="screen"><div class="panel">
+  <h3 style="margin-top:0" id="pause-title">Break</h3>
+  <p id="pause-text"></p>
+  <button id="resume">Continue</button>
+  <button class="dl-jsonl">Download JSONL</button>
+  <button class="dl-csv">Download CSV</button>
+</div></div>
+
+<div id="progress"></div>
+
+<script src="space.js"></script>
+<script src="config.js"></script>
+<script src="renders.js"></script>  <!-- written by python/build_web.py -->
+<script src="surface.js"></script>
+<script src="placement.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

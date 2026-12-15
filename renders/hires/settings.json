@@ -1,0 +1,14 @@
+{
+ "n": 512,
+ "height_beta": 2.5,
+ "height_fmin": 0.008,
+ "height_fmax": 0.04,
+ "bump": 32.0,
+ "margin": 128,
+ "roughness": 0.08,
+ "int_ior": 1.49,
+ "envmap": "studio_small_09_1k.hdr",
+ "env_rotation_deg": 0.0,
+ "spp": 1024,
+ "passes": 16
+}

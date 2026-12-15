@@ -1,0 +1,379 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx,amsmath,amssymb,booktabs,enumitem,xcolor,array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\setlist{itemsep=2pt,topsep=3pt}
+\newcommand{\cmd}[1]{\texttt{#1}}
+\input{generated/space_numbers.tex}
+
+\title{Gloss, albedo and bump scale:\\ a physically rendered stimulus space for discrimination fields}
+\author{gloss-discrimination-fields}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A three-dimensional space of rendered bumpy surfaces: the strength of the specular (glossy) reflection, the diffuse
+albedo (how light the material is) and the scale of the bumps. Every image is a physically consistent picture of a
+real material under real-world lighting, rendered with Mitsuba~3. A fourth, binary manipulation moves the highlights
+to the wrong places (incongruent gloss) without changing the material. The plan is to measure discrimination fields
+in the three planes through the centre of the space, once with congruent and once with incongruent highlights: six
+fields. This note describes how the space is built, shows the stimuli of all six fields, and explains how to run
+pilot sessions with the web app. The prototype is for piloting, not yet for data.
+\end{abstract}
+
+\tableofcontents
+
+\section{Questions and plan}
+\label{sec:plan}
+
+Motoyoshi et al.\ (2007) found that the skewness of the luminance histogram tracks perceived gloss. Anderson \& Kim
+(2009) and Kim, Marlow \& Anderson (2011) answered that bright pixels look like gloss only when they sit where
+highlights belong, aligned with the shading of the surface. A space defined by the physical parameters of the material
+asks about gloss directly; the histogram statistics become something to measure for every image
+(Section~\ref{sec:stats}) rather than to set.
+
+\paragraph{Two hypotheses.}
+\begin{enumerate}
+  \item \textbf{Gloss helps judge shape.} Highlights carry information about the curvature of a surface, so bump scale
+        should be easier to discriminate on glossy surfaces: in the gloss $\times$ scale plane, thresholds along the
+        scale axis should shrink as the specular strength grows.
+  \item \textbf{Gloss leaks into lightness.} In the gloss $\times$ albedo plane, ellipses tilted along ``more gloss,
+        less albedo'' would mean the two trade off perceptually. Physics already leaks (highlights add light), so the
+        test is whether the tilt differs from what the images' mean luminance predicts. Discrimination measures
+        sensitivity, not appearance; the direction of any perceptual shift (Motoyoshi et al.'s glossier-looks-darker)
+        would need a lightness-matching task alongside.
+\end{enumerate}
+
+\paragraph{Why incongruent highlights.} Rotating the specular image by 180° (Section~\ref{sec:congruence}) keeps
+the highlights' sizes, shapes and spacing, so the incongruent images still carry the scale information that the
+highlights contain; only their relation to the shading is broken. If gloss improves scale discrimination equally with
+congruent and incongruent highlights, the benefit comes from added image contrast; if only with congruent highlights,
+observers use highlights as cues to 3D shape. The same comparison in the gloss $\times$ albedo plane asks whether
+lightness judgements discount highlights only when they are seen as highlights.
+
+\begin{table}[h]
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+plane & $x$ & $y$ & fixed (default) & question \\
+\midrule
+gloss $\times$ albedo & specular strength & albedo & scale $m = 1.41$ & does gloss leak into lightness? \\
+gloss $\times$ scale & specular strength & magnification & albedo $0.26$ & does gloss help judge shape? \\
+scale $\times$ albedo & magnification & albedo & specular strength $2.53$ & baseline \\
+\bottomrule
+\end{tabular}
+\caption{The three planes through the centre of the space. Each is measured with congruent and with incongruent
+highlights: six fields. The fixed values are \cmd{fixed} in \cmd{config.js}, in box coordinates (default: gloss
+$0.5$, albedo $0$, scale $0$).}
+\label{tab:planes}
+\end{table}
+
+\section{Construction}
+\label{sec:construction}
+
+\paragraph{Surface.} A periodic random height map: Gaussian noise filtered to amplitude $\propto f^{-2.5}$ over a
+band of a factor of 5 in spatial frequency, scaled so that the RMS surface slope is about 1.5. One period is
+$512 \times 512$ render pixels; at the smallest magnification (Section~\ref{sec:scale}) it is shown as
+$256 \times 256$ display pixels. The mesh covers the patch plus a margin taken from the periodic map, so there are no
+edges in view and shadows cast from outside the patch are correct. \hiSurfaces{} surfaces (different random seeds)
+are rendered.
+
+\paragraph{Material.} Mitsuba's \cmd{roughplastic}: a diffuse base under a smooth dielectric coating with a GGX
+microfacet specular lobe (roughness $\alpha = 0.08$, refractive index 1.49, so the specular reflectance is about 4\%
+at normal incidence and grows toward grazing angles, as for real plastic). Its two parameters are the diffuse
+reflectance $\rho$ (albedo) and a multiplier $k_s$ on the specular reflectance ($k_s = 1$ is ordinary plastic).
+
+\paragraph{Lighting.} An HDR photograph of a small photo studio with softboxes and umbrellas (\cmd{Studio Small 09},
+Poly Haven, CC0; Figure~\ref{fig:envmap}), converted to luminance. Its up axis is the image's up direction: the
+surface is a wall viewed head-on, lit by the room in front of it. Environment lighting with extended light sources
+makes highlights look far more like gloss than a single point light does (Fleming, Dror \& Adelson, 2003).
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.45\linewidth]{figures/envmap.png}
+  \caption{The environment map (equirectangular projection, tone-mapped for display).}
+  \label{fig:envmap}
+\end{figure}
+
+\paragraph{Rendering.} Path tracing in Mitsuba~3 (version 3.9, Apple-GPU backend) with \emph{direct lighting only}:
+light from the environment to the surface to the camera, including self-shadowing, but not light bouncing between
+bumps. Orthographic camera, head-on, \hiSpp{} samples per pixel (about 95~s per surface).
+
+\paragraph{One render, any material: the linear decomposition.} Light transport is linear in the material's
+reflectances, so the luminance at albedo $\rho$ and specular strength $k_s$ is exactly
+\[
+  L(\rho, k_s) = \rho\, D + k_s\, S ,
+\]
+where $D$ is the image at $\rho = 1, k_s = 0$ (the diffuse component) and $S$ the image at $\rho = 0, k_s = 1$
+(the specular component; Figure~\ref{fig:congruence}). This holds because only direct lighting is rendered: with
+interreflections, light bouncing twice would scale as $\rho^2$. Both components come from a single render, using the
+colour channels: with a grey environment, a material with diffuse reflectance $(1, 0, 0)$ and specular reflectance
+$(0, 1, 0)$ renders $D$ in the red channel and $S$ in the green one. Both shortcuts were checked on the first
+prototype's renders (256 pixels, 4{,}096 samples per pixel): rendering two materials directly and comparing with
+$\rho D + k_s S$ gave a mean difference of at most \linBias\% and pixel differences no larger than two independent
+renders differ by.
+
+\section{The three variables}
+\label{sec:variables}
+
+Each variable has a box coordinate $u \in [-1, 1]$ (the coordinates the model is fitted in):
+\[
+  k_s = 6\left(\tfrac{u+1}{2}\right)^3, \qquad
+  \rho = \Bigl(\rho_0^{1/3} + \tfrac{u+1}{2}\bigl(\rho_1^{1/3} - \rho_0^{1/3}\bigr)\Bigr)^3 \ (\rho_0 = 0.08,\ \rho_1 = 0.6),
+  \qquad m = 2^{(u+1)/2}.
+\]
+Specular strength and albedo are spaced evenly in the cube root: CIE lightness is roughly the cube root of
+reflectance, and Pellacini, Ferwerda \& Greenberg (2000) found perceived ``contrast gloss'' to grow roughly as the
+cube root of the specular term. Magnification is spaced evenly in its logarithm, as size discrimination roughly
+follows Weber's law. These are starting points; the measured thresholds will show how uneven the axes really are.
+$k_s$ above 1 has no exact counterpart for a coating of this refractive index, but looks like a glossier finish.
+
+\subsection{Bump scale as magnification}
+\label{sec:scale}
+
+Scaling a surface by the same factor $m$ in all three dimensions leaves every slope unchanged. With an orthographic
+camera and distant lighting, its image is then exactly the original image magnified $m$ times, shadows and highlights
+included. So bump scale at fixed steepness needs no new renders: the app resamples the one high-resolution render to
+any magnification. Display pixel $(i, j)$ samples the render at its centre plus $((j, i) - 127.5)\cdot 2/m$ render
+pixels, averaging $2 \times 2$ bilinear samples over the pixel's footprint (at $m = 1$ this is exactly a $2 \times 2$
+box average). The range is $m = 1$ to 2 (Figure~\ref{fig:scale}): at $m = 1$ the aperture spans a whole period of the
+surface, so smaller magnifications would show it repeating.
+
+The equivalence was checked: a surface rendered scaled by 2 in all three dimensions, shrunk back by 2, matched the
+central half of the unscaled render magnified, with correlations of \magCorrD{} (diffuse) and \magCorrS{} (specular)
+and mean differences of \magMeanD\% and \magMeanS\%; the remaining pixel differences were smaller than the
+difference between two independent renders of the same scene.
+
+Render noise is magnified too. Its RMS is about \noiseHi\% of the mean diffuse luminance at $m = 2$ and \noiseLo\% at
+$m = 1$ (measured by comparing two renders of surface 1 with independent samples), far below the surface's own
+contrast; the grain is fixed per surface, so it cannot differ between the images of a one-surface trial.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{figures/space/scale.png}
+  \caption{Bump scale: surface 1 at five magnifications ($k_s = 2.53$, albedo $0.26$).}
+  \label{fig:scale}
+\end{figure}
+
+\subsection{Incongruent highlights}
+\label{sec:congruence}
+
+The specular image is turned 180° about the centre of the aperture before it is added:
+$L = E\,(\rho D + k_s S_{180})$ (Figure~\ref{fig:congruence}). The highlights are then those of the same surface, with
+the right sizes, shapes and spacing, but they no longer sit on the bumps that would produce them; they read as streaks
+and specks on the surface rather than as reflections (Figure~\ref{fig:crops}). The aperture maps onto itself, so the
+specular image's own pixel values are unchanged.
+
+The combined image's histogram is \emph{not} unchanged: congruent highlights fall on facets with particular diffuse
+shading, rotated ones on arbitrary facets. At the centre of each plane the skewness is \skewCglossalbedo{}
+(congruent) against \skewIglossalbedo{} (rotated) in the gloss $\times$ albedo plane, \skewCglossscale{} against
+\skewIglossscale{} in gloss $\times$ scale, and \skewCscalealbedo{} against \skewIscalealbedo{} in scale $\times$
+albedo; mean luminance differs by at most \meanDiffMax\% anywhere in the three planes (Section~\ref{sec:stats}). The
+app logs every image's statistics, so any difference between the congruent and incongruent fields can be checked
+against them.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{figures/space/congruence.png}
+  \caption{Incongruent gloss ($k_s = 6$, albedo $0.15$, $m = 1.41$). From left: the diffuse component, the specular
+  component, the specular component rotated 180°, the physical image, and the image with rotated highlights.}
+  \label{fig:congruence}
+\end{figure}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{figures/space/congruence_crops.png}
+  \caption{Close-ups ($128 \times 128$ display pixels) of the last two images of Figure~\ref{fig:congruence}.}
+  \label{fig:crops}
+\end{figure}
+
+\subsection{Display}
+
+Displayed luminance (fraction of display white) is $L = \min\bigl(1,\, E\,(\rho D + k_s S)\bigr)$ with a fixed exposure
+$E = \hiExposure$, chosen so that the matte surface at the highest albedo and $m = 1$ has its 99.5th percentile at
+90\% of white (median over surfaces). Only highlights can exceed white and are clipped, as a camera would, on at most
+\clipMaxAll\% of pixels in any of the six fields (averaged over surfaces). The app gamma-encodes $L$ for the display,
+shows each image in a circular aperture on a background of luminance 0.2 for 1~s, and logs the material parameters,
+the view and the mean, SD, skewness, kurtosis and clipped fraction of every image it shows.
+
+\section{Views: which patch of which surface}
+\label{sec:views}
+
+Each image shows a \emph{view}: one of the \hiSurfaces{} surfaces, shifted by $(d_x, d_y)$ render pixels and
+optionally mirrored left-right (Figure~\ref{fig:views}). The surface is periodic and the camera and lighting do not
+depend on position, so every shifted view is an exact rendering of another patch of the surface (262{,}144 per
+surface). Rotations would change the apparent light direction (a 180° rotation lights the surface from below, which
+can make bumps look like dents), so they are not used; a left-right mirror is nearly safe, but the studio is not
+exactly symmetric, so mirroring is optional. Two shifted views of one surface share much of their content,
+especially at small magnification, so their histograms are nearly the same, unlike those of different surfaces.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{figures/space/views.png}
+  \caption{Views at the same point of the space ($k_s = 2.53$, albedo $0.26$, $m = 1.41$).}
+  \label{fig:views}
+\end{figure}
+
+The views of a trial's three images are set by \cmd{surface\_mode} and \cmd{shift} in \cmd{config.js}:
+
+\begin{center}\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+design & \cmd{surface\_mode} & \cmd{shift} & what observers can compare \\
+\midrule
+1. one fixed image & \cmd{fixed} & \cmd{none} & every pixel (image discrimination) \\
+2. new view per trial$^*$ & \cmd{per\_trial} & \cmd{per\_trial} & every pixel, but no learned landmarks \\
+2b. different patches & \cmd{fixed} & \cmd{per\_image} & no pixel correspondence; nearly equal histograms \\
+3. different surfaces & \cmd{per\_image} & \cmd{per\_image} & only the material (and shape statistics) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+$^*$Design 2 is the default: each trial shows a random patch of a random surface, the same for its three images, so
+the task stays an image comparison while the results average over surfaces and patches rather than reflecting one
+particular image. Design 2b is new: comparing it with design 1 isolates the effect of point-by-point comparison, and comparing it with
+design 3 isolates the effect of variation between surfaces. Within the 1~s viewing time, finding corresponding
+landmarks in different patches is unlikely to be a useful strategy.
+
+\section{The six fields}
+\label{sec:fields}
+
+Figures~\ref{fig:plane-ga}--\ref{fig:plane-sa} show the stimuli of the six fields on surface 1 (unshifted), with the
+third variable at its default value. Above each cell: mean luminance, skewness and, if any, the clipped percentage.
+
+\newcommand{\planefig}[3]{%
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=0.49\linewidth]{figures/space/plane_#1_congruent.png}\hfill
+  \includegraphics[width=0.49\linewidth]{figures/space/plane_#1_rotated.png}
+  \caption{#2 Left: congruent highlights; right: rotated (incongruent).}
+  \label{#3}
+\end{figure}}
+\planefig{gloss_albedo}{Gloss $\times$ albedo, at magnification $m = 1.41$.}{fig:plane-ga}
+\planefig{gloss_scale}{Gloss $\times$ bump scale, at albedo 0.26.}{fig:plane-gs}
+\planefig{scale_albedo}{Bump scale $\times$ albedo, at specular strength 2.53.}{fig:plane-sa}
+
+\paragraph{What to expect.} Gloss is most visible on dark materials: on light ones, highlights add little contrast to
+an already bright diffuse reflection (it is why black cars look glossier than white ones), so the gloss thresholds will
+probably differ strongly between the bottom and top of the gloss $\times$ albedo plane. In the gloss $\times$ scale
+plane, the matte columns differ only in the size of the shading pattern; the glossy columns add sharp highlights whose
+spacing changes with scale. With rotated highlights the matte columns are unchanged (the two fields must agree along
+the $k_s = 0$ edge, a free consistency check), and the glossy columns keep their highlights but lose their alignment
+with the shading.
+
+\section{Image statistics across the planes}
+\label{sec:stats}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{figures/space/stats.png}
+  \caption{Statistics of the displayed luminance inside the aperture, averaged over 4 surfaces, on an $11\times11$
+  grid of each plane. Rows: gloss $\times$ albedo, gloss $\times$ scale, scale $\times$ albedo. Columns: mean
+  luminance; skewness with congruent and with rotated highlights; their difference.}
+  \label{fig:stats}
+\end{figure}
+
+Mean luminance follows albedo (0.05 to 0.40 across the gloss $\times$ albedo plane), and gloss adds light: at the
+centre of the gloss $\times$ scale plane the glossiest surface is 16\% brighter on average than the matte one.
+Skewness rises with gloss, as Motoyoshi et al.\ found for real surfaces, from about $+0.4$ (matte) to over $+6$ on
+the darkest glossy surfaces. Magnification hardly changes the histogram (at the highest gloss, skewness goes from
+$+2.32$ to $+2.28$ across the whole scale range): scale is almost a purely spatial change, so the histogram account
+predicts no help from gloss in judging it.
+
+Rotating the highlights lowers the skewness by up to 0.5 at intermediate gloss, and raises it by up to 0.6 on dark,
+very glossy surfaces (Figure~\ref{fig:stats}, right column). The statistical account therefore predicts that the
+congruent and incongruent fields differ only where these maps differ, and by amounts that follow them; the
+congruence account predicts differences wherever the highlights are visible.
+
+\section{Trial placement}
+\label{sec:placement}
+
+Thresholds are not known in advance and may vary several-fold across a plane, so a fixed or globally pooled step size
+makes some trials trivially easy and others hopeless. The app instead runs \emph{interleaved per-reference
+staircases} (\cmd{webapp/placement.js}; \cmd{placement: "interleaved"} in \cmd{config.js}):
+\begin{enumerate}
+  \item \textbf{References and directions} come from a scrambled 3D Sobol sequence over $(x, y, \theta)$, so they are
+        spread evenly over the plane and no position gets the same direction twice. Directions cover
+        $0$--$180°$ only: a direction and its opposite measure the same radius of a threshold ellipse, so each trial
+        steps in whichever of the two has room in the box.
+  \item \textbf{$K = 50$ references are active at once} and shown in turn, so a reference returns only 50 trials later.
+  \item \textbf{Each reference has its own staircase} on the reference--probe distance: $\times 0.8$ after a correct
+        answer and $\times 0.8^{-2} = 1.56$ after an error, which settles at $2/3$ correct (Kaernbach, 1991);
+        before the first error the step down is $\times 0.6$.
+  \item \textbf{A reference retires} once it has at least 2 correct and 2 wrong answers (it has bracketed its
+        threshold), or after 12 trials, and the next Sobol point takes its place.
+  \item \textbf{New references start near threshold}: at the median final distance of their 5 nearest retired
+        references, or at $\alpha$ (\cmd{config.js}; to be tuned with pilot data) until 10 have retired. The
+        sequence position and the retired references are kept in the browser per subject and condition, so a
+        subject's next session continues the sequence and starts near threshold from its first trial.
+\end{enumerate}
+The staircases only decide where trials go; the model is fitted to every trial, so they need not converge. Catch
+trials (5\%, very easy) and practice trials are added as before; \cmd{placement: "pooled"} restores the older
+scheme of one staircase per direction pooled over random references.
+
+\paragraph{Simulated check.} \cmd{python/simulate.py} runs \cmd{placement.js} itself against a simulated observer
+whose mean threshold varies \simRange-fold across the box, with tilted, elongated ellipses. Over 2{,}000 trials with
+$\alpha = 0.3$, proportion correct was \simACorrect{} (target $0.67$); \simAInfo\% of trials fell in the informative
+range of 0.45--0.85 true proportion correct (\simALaterInfo\% after the first third of the session) and
+\simAEasy\% above it; references took \simAPerRef{} trials on average and \simACapped{} of \simARefs{} hit the cap.
+The easy trials are concentrated in the first wave, which starts at $\alpha$ (\simAFirstEasy\% easy in the first
+third); with $\alpha = 0.1$, closer to this observer's thresholds, that fell to \simBFirstEasy\%. So $\alpha$
+matters only until the neighbour rule takes over, and not at all in a subject's later sessions.
+
+\clearpage
+\section{Running a pilot}
+
+\begin{enumerate}
+  \item Choose the condition on the start screen: menus set the plane, the highlights (congruent or rotated), the
+        views (designs 1, 2, 2b and 3 of Section~\ref{sec:views}) and the number of trials. Their defaults, the
+        value of the fixed third variable (\cmd{fixed}) and optional mirroring (\cmd{mirror}) are in
+        \cmd{webapp/config.js}. The session's data record the condition actually run.
+  \item Open \cmd{webapp/index.html} in Chrome (full screen), enter a subject ID and press Start. Respond with the
+        arrow keys (up, left, right) or by clicking. The images are shown for 1 second. Set \cmd{n\_trials} for a
+        short session.
+  \item Download the JSONL at the end and keep each condition's sessions in its own folder (the analysis and fitting
+        code refuse to pool conditions). \cmd{python python/analyze.py <folder>} plots proportion correct against
+        distance along each axis; \cmd{python python/fit.py <folder>} fits the WPPM (adapted from the surface kit;
+        it needs psyphy) and draws the threshold ellipses.
+\end{enumerate}
+To change the space (roughness, environment, surfaces), edit \cmd{SETTINGS\_HI} in \cmd{python/render.py}, then
+run \cmd{render.py -{}-hires}, \cmd{build\_web.py} and \cmd{make\_space\_figures.py}.
+
+\section{Limitations of the prototype}
+\begin{itemize}
+  \item \textbf{One roughness, one environment, one kind of shape.} Gloss perception depends on all three.
+  \item \textbf{No interreflections} (needed for the exact linear decomposition). For shallow bumps this is a small
+        effect, but it removes some light from the hollows.
+  \item \textbf{A factor of 2 in scale.} The plane will be narrow in threshold units if scale discrimination is
+        fine (size discrimination is often a few percent). Rendering a larger period would extend it.
+  \item \textbf{\hiSurfaces{} surfaces.} Enough with shifted views; more take about 95~s each.
+  \item \textbf{Placement is checked only in simulation.} With real observers, lapses, learning and sequential
+        effects may change how quickly references bracket their thresholds; \cmd{analyze.py} on pilot data shows it.
+  \item \textbf{Trial budget.} Six fields at several thousand trials each is a semester for one observer. Run them in
+        order of priority: gloss $\times$ albedo (both highlight conditions), then gloss $\times$ scale (both), then
+        scale $\times$ albedo (congruent).
+  \item \textbf{Display.} Set \cmd{gamma} to the measured value of the display.
+\end{itemize}
+
+\section*{References}
+\addcontentsline{toc}{section}{References}
+\begin{itemize}[leftmargin=1em]
+  \item Anderson, B. L., \& Kim, J. (2009). Image statistics do not explain the perception of gloss and lightness.
+        \emph{Journal of Vision} 9(11).
+  \item Fleming, R. W., Dror, R. O., \& Adelson, E. H. (2003). Real-world illumination and the perception of
+        surface reflectance properties. \emph{Journal of Vision} 3(5).
+  \item Kim, J., Marlow, P., \& Anderson, B. L. (2011). The perception of gloss depends on highlight congruence with
+        surface shading. \emph{Journal of Vision} 11(9):4.
+  \item Motoyoshi, I., Nishida, S., Sharan, L., \& Adelson, E. H. (2007). Image statistics and the perception of
+        surface qualities. \emph{Nature} 447, 206--209.
+  \item Kaernbach, C. (1991). Simple adaptive testing with the weighted up-down method. \emph{Perception \&
+        Psychophysics} 49, 227--229.
+  \item Pellacini, F., Ferwerda, J. A., \& Greenberg, D. P. (2000). Toward a psychophysically-based light
+        reflection model for image synthesis. \emph{Proceedings of SIGGRAPH 2000}.
+  \item Mitsuba 3: \url{https://www.mitsuba-renderer.org}. Environment map: \url{https://polyhaven.com/a/studio_small_09}.
+\end{itemize}
+
+\end{document}

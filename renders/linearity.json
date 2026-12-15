@@ -1,0 +1,40 @@
+{
+ "settings": {
+  "n": 256,
+  "height_beta": 2.5,
+  "height_fmin": 0.016,
+  "height_fmax": 0.08,
+  "bump": 16.0,
+  "margin": 64,
+  "roughness": 0.08,
+  "int_ior": 1.49,
+  "envmap": "studio_small_09_1k.hdr",
+  "env_rotation_deg": 0.0,
+  "spp": 1024,
+  "passes": 4
+ },
+ "results": [
+  {
+   "albedo": 0.3,
+   "ks": 0.5,
+   "mean_bias": 7.902462554092049e-05,
+   "rms_vs_prediction": 0.0332836043077804,
+   "rms_render_noise": 0.023955726970076734
+  },
+  {
+   "albedo": 0.7,
+   "ks": 1.0,
+   "mean_bias": 8.170946437242578e-05,
+   "rms_vs_prediction": 0.033258564391791104,
+   "rms_render_noise": 0.023878820513767732
+  }
+ ],
+ "one_pass": {
+  "D_mean_diff": -0.0001493768126265005,
+  "S_mean_diff": -6.743807496922827e-05,
+  "D_rms": 0.0331833603106664,
+  "D_rms_noise": 0.033072741060726205,
+  "S_rms": 0.27283020863552043,
+  "S_rms_noise": 0.19996670790435003
+ }
+}
