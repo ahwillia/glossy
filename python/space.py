@@ -5,7 +5,7 @@ Variables, each with a box coordinate u in [-1, 1]:
   gloss   specular strength  ks(u) = ks_max * ((u + 1) / 2)^3                        0 ... 6
   albedo  diffuse albedo     rho(u) = (a0^(1/3) + (u + 1) / 2 * (a1^(1/3) - a0^(1/3)))^3   0.08 ... 0.6
   scale   magnification      m(u) = 2^((u + 1) / 2)                                 1 ... 2 (log spaced)
-An experiment measures one plane (two variables in the box, the third fixed; config.js: plane, fixed).
+An experiment measures one plane (two variables in the box, the third fixed; webapp/stimulus.js: the plane option, FIXED).
 
 Image of a point, from the high-resolution renders (python/render.py --hires: one period of the surface = 512
 pixels, components D and S):

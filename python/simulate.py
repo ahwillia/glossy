@@ -1,4 +1,5 @@
-"""Simulate sessions of the interleaved placement (webapp/placement.js, run as JavaScript) with a simulated observer.
+"""Simulate sessions of the interleaved placement (the oddity core's placement.js, at the version the web app
+runs, run as JavaScript) with a simulated observer.
 
     python python/simulate.py                          # 2,000 trials, prints how the placement behaves
     python python/simulate.py --trials 6000 --out sim  # also writes sim/sim.jsonl in the app's trial format
@@ -19,13 +20,14 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 KIT = os.path.join(HERE, "..")
 sys.path.insert(0, HERE)
+import core  # noqa: E402
 import observers  # noqa: E402
 
 
 def placement(opts=None, seed="sim", start=0):
     from py_mini_racer import MiniRacer
     ctx = MiniRacer()
-    ctx.eval("var module = undefined;" + open(os.path.join(KIT, "webapp", "placement.js")).read())
+    ctx.eval("var module = undefined;" + core.source("placement.js"))
     ctx.eval(f"var IL = new Placement.Interleaved({json.dumps(opts or {})}, {json.dumps(seed)}, {start});")
     return ctx
 
@@ -73,7 +75,7 @@ def report(trials, summary):
 def write_jsonl(trials, path, obs):
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     head = dict(type="session", subject="sim", session="1", condition="simulated", simulated_observer=obs,
-                config=dict(plane="simulated", placement="interleaved"))
+                stimulus=dict(name="simulated", axes=["x", "y"]), core_version=core.version())
     with open(path, "w") as f:
         f.write(json.dumps(head) + "\n")
         for t in trials:
@@ -86,7 +88,7 @@ def write_jsonl(trials, path, obs):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--trials", type=int, default=2000)
-    ap.add_argument("--alpha", type=float, default=None, help="starting distance (default: placement.js)")
+    ap.add_argument("--alpha", type=float, default=None, help="starting distance (default: the core's)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default=None, help="folder for sim.jsonl")
     a = ap.parse_args()

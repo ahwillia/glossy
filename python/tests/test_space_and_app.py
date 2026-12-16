@@ -1,7 +1,8 @@
-"""Tests: the web app's images match python/space.py, and the app's views follow config.js.
+"""Tests: the web app's images match python/space.py, and the stimulus set (webapp/stimulus.js) works on the oddity core.
 
     python -m pytest python/tests
-Uses small synthetic "renders" (random periodic images), so it does not need the real renders.
+Mostly uses small synthetic "renders" (random periodic images). The oddity core is downloaded once, at the
+version webapp/index.html pins (python/core.py).
 """
 from __future__ import annotations
 
@@ -118,77 +119,143 @@ def test_shift_is_periodic_translation(setup):
     assert np.allclose(np.roll(b, (2, 1), axis=(0, 1)), a)
 
 
+# ---------- the stimulus set (webapp/stimulus.js) on the oddity core ----------
+import core  # noqa: E402
+
+CORE_STUBS = """
+var window = globalThis;
+var crypto = { getRandomValues: function (a) { for (var i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 4294967296); return a; } };
+var performance = { now: function () { return Date.now(); } };
+var __store = {};
+var localStorage = { getItem: function (k) { return k in __store ? __store[k] : null; },
+                     setItem: function (k, v) { __store[k] = String(v); } };
+"""
+RNG = "{ rand: Math.random, randint: k => Math.floor(Math.random() * k) }"
+
+
+def _js(ctx, expr):
+    return json.loads(ctx.eval(f"JSON.stringify({expr})"))
+
+
+def _core_context(space_js, renders_js, options=None):
+    ctx = MiniRacer()
+    ctx.eval(CORE_STUBS + STUBS.split("var document")[0])
+    for f in core.FILES:
+        ctx.eval(core.source(f))
+    ctx.eval(space_js)
+    ctx.eval(open(os.path.join(KIT, "webapp", "surface.js")).read())
+    ctx.eval(open(os.path.join(KIT, "webapp", "stimulus.js")).read())
+    assert _js(ctx, "window.STIMULUS.scripts") == ["renders.js"]
+    ctx.eval(renders_js)
+    ctx.eval(f"Task.setup(window.STIMULUS, {json.dumps(dict(options=options or {}))});")
+    return ctx
+
+
 @pytest.fixture()
 def app():
-    def make(**cfg):
-        base = dict(plane="gloss_albedo", fixed=dict(gloss=0.5, albedo=0.0, scale=0.0), highlights="congruent",
-                    surface_mode="fixed", fixed_surface=0, shift="none", aperture="circle",
-                    aperture_edge_px=4, catch_rate=0.0, n_directions=8, practice_magnitude=1.2, catch_magnitude=1.2,
-                    staircase=dict(target_p=2 / 3, start_magnitude=0.8, down_step=0.08, down_step_final=0.04,
-                                   reversals_to_shrink=4, min_magnitude=0.01, max_magnitude=2.0))
-        base.update(cfg)
-        ctx = MiniRacer()
+    """The stimulus set with small synthetic renders: app(views="2b", plane=...) -> (context, space, decoded renders)."""
+    def make(**options):
         rng = np.random.default_rng(1)
-        surfaces = [dict(name=f"surface_{k + 1:03d}.npz", D=_pack(rng.random((SRC, SRC)) + 0.2)[0],
-                         S=_pack(rng.random((SRC, SRC)))[0]) for k in range(3)]
+        surfaces, decoded = [], []
+        for k in range(3):
+            (pD, dD), (pS, dS) = _pack(rng.random((SRC, SRC)) + 0.2), _pack(rng.random((SRC, SRC)))
+            surfaces.append(dict(name=f"surface_{k + 1:03d}.npz", D=pD, S=pS))
+            decoded.append(dict(D=dD, S=dS))
         sp = dict(V.SPACE, n=NDISP, source_n=SRC, exposure=1.3, n_surfaces=3, planes=V.PLANES)
-        ctx.eval(STUBS + "var window = {}; var module = undefined; var performance = {now: () => 0};"
-                 "var crypto = {getRandomValues: a => { for (let i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 4294967296); return a; }};")
-        ctx.eval(f"window.RENDERS = {json.dumps(dict(n=SRC, surfaces=surfaces))}; var RENDERS = window.RENDERS;"
-                 f"window.SPACE = {json.dumps(sp)}; window.CONFIG = {json.dumps(base)};")
-        ctx.eval(open(os.path.join(KIT, "webapp", "surface.js")).read())
-        ctx.eval(open(os.path.join(KIT, "webapp", "app.js")).read())
-        return ctx
+        ctx = _core_context(f"window.SPACE = {json.dumps(sp)};",
+                            f"window.RENDERS = {json.dumps(dict(n=SRC, surfaces=surfaces))};", options)
+        return ctx, sp, decoded
     return make
 
 
 def _views(ctx, k=30):
-    return [json.loads(ctx.eval("JSON.stringify(App._makeViews())")) for _ in range(k)]
+    return [_js(ctx, f"window.STIMULUS.trial(Task.options, {RNG}).views") for _ in range(k)]
+
+
+def test_runs_the_pinned_core():
+    assert core.version() == "v0.1.1"
+    ctx = MiniRacer()
+    ctx.eval(CORE_STUBS + core.source("config.js") + core.source("placement.js") + core.source("task.js"))
+    assert "v" + _js(ctx, "Task.VERSION") == core.version()
 
 
 def test_views_experiment_1(app):
-    for v in _views(app()):
+    for v in _views(app(views="1")[0]):
         assert all(x == dict(surface=0, dx=0, dy=0) for x in v)
 
 
-def test_views_per_trial(app):
-    vs = _views(app(surface_mode="per_trial", shift="per_trial"))
+def test_views_per_trial_is_the_default(app):
+    ctx = app()[0]
+    assert _js(ctx, "Task.options") == dict(plane="gloss_albedo", highlights="congruent", views="2")
+    vs = _views(ctx)
     assert all(v[0] == v[1] == v[2] for v in vs)
     assert len({(v[0]["surface"], v[0]["dx"], v[0]["dy"]) for v in vs}) > 20
 
 
 def test_views_per_image(app):
-    vs = _views(app(surface_mode="fixed", shift="per_image", mirror=True), 60)   # a leftover mirror setting is ignored
+    vs = _views(app(views="2b")[0], 60)
     assert all(x["surface"] == 0 for v in vs for x in v)
     assert sum(len({(x["dx"], x["dy"]) for x in v}) == 3 for v in vs) > 55
     assert all(set(x) == {"surface", "dx", "dy"} for v in vs for x in v)
+    vs = _views(app(views="3")[0], 60)
+    assert len({x["surface"] for v in vs for x in v}) == 3 and any(len({x["surface"] for x in v}) > 1 for v in vs)
 
 
 def test_condition_names_the_fixed_variable(app):
-    c = app(plane="gloss_scale", highlights="rotated", fixed=dict(gloss=0, albedo=-0.5, scale=0))
-    assert json.loads(c.eval("JSON.stringify(App._condition())")) == \
-        "gloss_scale | albedo=-0.5 | highlights=rotated | surfaces=fixed | shift=none"
+    assert _js(app(plane="gloss_scale", highlights="rotated", views="1")[0], "Task.condition()") == \
+        "gloss_scale | albedo=0 | highlights=rotated | surfaces=fixed | shift=none"
+    assert _js(app()[0], "Task.condition()") == \
+        "gloss_albedo | scale=0 | highlights=congruent | surfaces=per_trial | shift=per_trial"
+    assert _js(app(plane="scale_albedo")[0], "Task.axes()") == ["scale", "albedo"]
 
 
-def test_trial_images_use_the_plane(app):
-    c = app(plane="scale_albedo", fixed=dict(gloss=1.0, albedo=0, scale=0))
-    tr = json.loads(c.eval("const t = App.planTrial(App.makeStaircases()); JSON.stringify({ref: t.ref, probe: t.probe, odd: t.odd, "
-                           "stats: t.images.map(i => i.stats)})"))
-    assert len(tr["stats"]) == 3
-    refs = [s for k, s in enumerate(tr["stats"]) if k + 1 != tr["odd"]]
-    assert refs[0]["mean"] == pytest.approx(refs[1]["mean"])     # the two references are identical (experiment 1)
+def test_every_condition_has_a_fingerprint(app):
+    ctx = app()[0]
+    conds = _js(ctx, """(() => { const S = window.STIMULUS, out = [];
+        for (const p of S.options[0].choices) for (const h of S.options[1].choices) for (const v of S.options[2].choices)
+          out.push(S.condition({ plane: p[0], highlights: h[0], views: v[0] }));
+        return out; })()""")
+    assert len(set(conds)) == 24 and set(conds) == set(_js(ctx, "Object.keys(window.STIMULUS.fingerprints)"))
 
 
-def test_practice_and_catch_get_the_full_step(app):
-    """Easy trials must not be cut short at the box edge (they used to be, in about 1 trial in 5)."""
-    c = app(catch_rate=1.0)
-    out = json.loads(c.eval("""const st = App.makeStaircases(), r = [];
-        for (let k = 0; k < 150; k++) for (const pr of [true, false]) {
-          const t = App.planTrial(st, pr);
-          r.push({practice: t.practice, isCatch: t.isCatch, requested: t.requested, m: t.magnitude, probe: t.probe,
-                  dist: Math.hypot(t.probe[0] - t.ref[0], t.probe[1] - t.ref[1])}); }
-        JSON.stringify(r)"""))
-    assert sum(o["practice"] for o in out) == 150 and sum(o["isCatch"] for o in out) == 150
-    for o in out:
-        assert o["m"] == pytest.approx(o["requested"]) and o["dist"] == pytest.approx(o["requested"])
-        assert max(abs(v) for v in o["probe"]) <= 1 + 1e-9
+def test_trial_records_material_view_and_statistics(app):
+    ctx = app(plane="scale_albedo", views="1")[0]
+    ctx.eval("Task.startPlacement('s');")
+    tr = _js(ctx, """(() => { const t = Task.planTrial(false), r = Task.trialRecord(t, 1, 's', '1', { response: 1 }, null);
+        return { odd: t.odd, images: r.images, ref: r.stimulus_ref, probe: r.stimulus_probe, context: r.context, xy: [r.ref_xy, r.probe_xy] }; })()""")
+    assert len(tr["images"]) == 3 and tr["context"]["views"] == [dict(surface=0, dx=0, dy=0)] * 3
+    refs = [im for k, im in enumerate(tr["images"]) if k + 1 != tr["odd"]]
+    odd = tr["images"][tr["odd"] - 1]
+    assert refs[0] == refs[1]                                    # the two references are identical (design 1)
+    assert set(odd) == {"material", "surface", "dx", "dy", "mean", "sd", "skew", "kurt", "clipped"}
+    assert odd["surface"] == "surface_001.npz" and refs[0]["material"] == tr["ref"] and odd["material"] == tr["probe"]
+    for xy, m in zip(tr["xy"], (tr["ref"], tr["probe"])):       # the logged material is the plane's point
+        py = V.params(xy[0], xy[1], "scale_albedo", dict(gloss=0.5, albedo=0.0, scale=0.0))
+        assert all(m[k] == pytest.approx(py[k], abs=1e-6) for k in py)
+
+
+@pytest.mark.parametrize("hl", ["congruent", "rotated"])
+def test_displayed_pixels_are_those_of_the_old_app(app, hl):
+    """The core shows the same bytes as the app this replaced: L faded into the background in linear light by a
+    raised-cosine aperture, then round(255 L^(1/2.2))."""
+    ctx, sp, dec = app(views="1", highlights=hl)
+    xy, view = [0.3, -0.4], dict(surface=0, dx=0, dy=0)
+    got = np.array(_js(ctx, f"Array.from(Task.pixels(window.STIMULUS.image({xy}, 0, {{ views: [{json.dumps(view)}] }}, Task.options)))"))
+    got = got.reshape(NDISP, NDISP, 4)
+    lum = 0.5 + 0.5 * _py_image(sp, dec[0], V.params(xy[0], xy[1], "gloss_albedo", dict(gloss=0.5, albedo=0.0, scale=0.0)), view, hl)
+    i, j = np.mgrid[0:NDISP, 0:NDISP]
+    r, R, edge, bg = np.hypot(i - (NDISP / 2 - 0.5), j - (NDISP / 2 - 0.5)), NDISP / 2, 4, 0.2
+    w = np.where(r <= R - edge, 1.0, np.where(r < R, 0.5 * (1 + np.cos(np.pi * (r - (R - edge)) / edge)), 0.0))
+    want = np.round(255 * np.clip(bg + w * (lum - bg), 0, 1) ** (1 / 2.2))
+    assert (got[..., 3] == 255).all() and (got[..., 0] == got[..., 1]).all() and (got[..., 1] == got[..., 2]).all()
+    assert np.abs(got[..., 0] - want).max() <= 1 and (got[..., 0] != want).mean() < 0.002    # rounding ties only
+
+
+def test_real_renders_pass_the_interface_check_with_the_declared_fingerprints():
+    web = os.path.join(KIT, "webapp")
+    if not os.path.exists(os.path.join(web, "renders.js")):
+        pytest.skip("webapp/renders.js has not been built")
+    ctx = _core_context(open(os.path.join(web, "space.js")).read(), open(os.path.join(web, "renders.js")).read())
+    out = _js(ctx, "Task.check(window.STIMULUS)")
+    assert out["problems"] == [] and out["combinations"] == 24
+    assert out["fingerprints"] == _js(ctx, "window.STIMULUS.fingerprints")

@@ -45,7 +45,8 @@ def condition(header):
 
 
 def plane(header):
-    return (header.get("config") or {}).get("plane", "gloss_albedo")
+    """The plane of a session: the app's "plane" option (older files: config.plane)."""
+    return (header.get("options") or {}).get("plane") or (header.get("config") or {}).get("plane", "gloss_albedo")
 
 
 def expand(paths):

@@ -72,7 +72,8 @@ def main():
     edges = np.geomspace(0.01, 2.5, 12)
     fig, ax = plt.subplots(figsize=(4.6, 3.2))
     names = dict(gloss="specular strength", albedo="albedo", scale="bump scale")
-    vx, vy = (headers[0].get("space", {}).get("planes", {}) or {}).get(
+    # the plane's two variables: the header's stimulus.axes (files from before the oddity core: space.planes)
+    vx, vy = (headers[0].get("stimulus") or {}).get("axes") or (headers[0].get("space", {}).get("planes", {}) or {}).get(
         (headers[0].get("config") or {}).get("plane"), ("x", "y"))
     print("condition:", headers[0].get("condition"))
     for sel, lab, col in [(along_x, "mostly " + names.get(vx, vx), "C0"), (~along_x, "mostly " + names.get(vy, vy), "C1")]:

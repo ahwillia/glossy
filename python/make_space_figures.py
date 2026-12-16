@@ -20,7 +20,7 @@ KIT = os.path.join(HERE, "..")
 FIG = os.path.join(KIT, "figures", "space")
 GEN = os.path.join(KIT, "generated")
 GAMMA, BG = 2.2, 0.2
-FIXED = dict(gloss=0.5, albedo=0.0, scale=0.0)          # config.js default
+FIXED = dict(gloss=0.5, albedo=0.0, scale=0.0)          # webapp/stimulus.js: FIXED
 plt.rcParams.update({"font.size": 7, "font.family": "serif", "savefig.dpi": 300, "image.interpolation": "none"})
 R = V.load_hires()
 E = V.exposure(R)

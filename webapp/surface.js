@@ -9,10 +9,9 @@
 //   2. magnification m: display pixel (i, j) samples the source at its centre + ((j, i) - c) * step,
 //      step = (source_n / n) / m, averaging 2 x 2 bilinear samples over the pixel's footprint;
 //   3. highlights "rotated": S turned 180 degrees about the aperture centre (incongruent highlights);
-//   4. L = min(1, exposure * (albedo * D + ks * S)), returned as v = 2 L - 1 for the shared app code.
+//   4. L = min(1, exposure * (albedo * D + ks * S)), returned as v = 2 L - 1.
 const Surface = (() => {
-  const RENDERS = window.RENDERS;
-  const cache = new Map();
+  const cache = new Map();          // window.RENDERS (renders.js, 22 MB) may load after this file: it is read when used
 
   function decode(p) {
     const bin = atob(p.b64), bytes = new Uint8Array(bin.length);
@@ -22,7 +21,7 @@ const Surface = (() => {
     return out;
   }
   function source(i) {
-    if (!cache.has(i)) { const r = RENDERS.surfaces[i]; cache.set(i, { D: decode(r.D), S: decode(r.S) }); }
+    if (!cache.has(i)) { const r = window.RENDERS.surfaces[i]; cache.set(i, { D: decode(r.D), S: decode(r.S) }); }
     return cache.get(i);
   }
 
@@ -61,7 +60,7 @@ const Surface = (() => {
 
   // Displayed D and S for magnification m, a view { surface, dx, dy } and highlights mode.
   function components(m, view, highlights, sp) {
-    const s = source(view.surface % RENDERS.surfaces.length), n = sp.n, src = RENDERS.n;
+    const s = source(view.surface % window.RENDERS.surfaces.length), n = sp.n, src = window.RENDERS.n;
     const D = resample(s.D, src, m, view, n);
     let S = resample(s.S, src, m, view, n);
     if (highlights === "rotated") S = S.reverse();          // 180 degrees about the centre

@@ -66,7 +66,7 @@ scale $\times$ albedo & magnification & albedo & specular strength $2.53$ & base
 \bottomrule
 \end{tabular}
 \caption{The three planes through the centre of the space. Each is measured with congruent and with incongruent
-highlights: six fields. The fixed values are \cmd{fixed} in \cmd{config.js}, in box coordinates (default: gloss
+highlights: six fields. The fixed values are \cmd{FIXED} in \cmd{webapp/stimulus.js}, in box coordinates (default: gloss
 $0.5$, albedo $0$, scale $0$).}
 \label{tab:planes}
 \end{table}
@@ -217,12 +217,13 @@ especially at small magnification, so their histograms are nearly the same, unli
   \label{fig:views}
 \end{figure}
 
-The views of a trial's three images are set by \cmd{surface\_mode} and \cmd{shift} in \cmd{config.js}:
+The views of a trial's three images follow one of four designs, chosen on the start screen (the ``Views'' menu;
+\cmd{DESIGNS} in \cmd{webapp/stimulus.js}). Each sets which surface and which shift the images get:
 
 \begin{center}\small
 \begin{tabular}{@{}llll@{}}
 \toprule
-design & \cmd{surface\_mode} & \cmd{shift} & what observers can compare \\
+design & surfaces & shift & what observers can compare \\
 \midrule
 1. one fixed image & \cmd{fixed} & \cmd{none} & every pixel (image discrimination) \\
 2. new view per trial$^*$ & \cmd{per\_trial} & \cmd{per\_trial} & every pixel, but no learned landmarks \\
@@ -293,7 +294,8 @@ congruence account predicts differences wherever the highlights are visible.
 
 Thresholds are not known in advance and may vary several-fold across a plane, so a fixed or globally pooled step size
 makes some trials trivially easy and others hopeless. The app instead runs \emph{interleaved per-reference
-staircases} (\cmd{webapp/placement.js}; \cmd{placement: "interleaved"} in \cmd{config.js}):
+staircases}. The task is run by the \cmd{oddity} core (\url{https://github.com/ahwillia/oddity}), loaded at a
+fixed version; the placement is its \cmd{placement.js}:
 \begin{enumerate}
   \item \textbf{References and directions} come from a scrambled 3D Sobol sequence over $(x, y, \theta)$, so they are
         spread evenly over the plane and no position gets the same direction twice. Directions cover
@@ -306,15 +308,14 @@ staircases} (\cmd{webapp/placement.js}; \cmd{placement: "interleaved"} in \cmd{c
   \item \textbf{A reference retires} once it has at least 2 correct and 2 wrong answers (it has bracketed its
         threshold), or after 12 trials, and the next Sobol point takes its place.
   \item \textbf{New references start near threshold}: at the median final distance of their 5 nearest retired
-        references, or at $\alpha$ (\cmd{config.js}; to be tuned with pilot data) until 10 have retired. The
+        references, or at $\alpha$ (\cmd{config.interleaved} in \cmd{stimulus.js}; to be tuned with pilot data) until 10 have retired. The
         sequence position and the retired references are kept in the browser per subject and condition, so a
         subject's next session continues the sequence and starts near threshold from its first trial.
 \end{enumerate}
 The staircases only decide where trials go; the model is fitted to every trial, so they need not converge. Catch
-trials (5\%, very easy) and practice trials are added as before; \cmd{placement: "pooled"} restores the older
-scheme of one staircase per direction pooled over random references.
+trials (5\%, very easy) and practice trials are added as before.
 
-\paragraph{Simulated check.} \cmd{python/simulate.py} runs \cmd{placement.js} itself against a simulated observer
+\paragraph{Simulated check.} \cmd{python/simulate.py} runs the core's \cmd{placement.js} itself against a simulated observer
 whose mean threshold varies \simRange-fold across the box, with tilted, elongated ellipses. Over 2{,}000 trials with
 $\alpha = 0.3$, proportion correct was \simACorrect{} (target $0.67$); \simAInfo\% of trials fell in the informative
 range of 0.45--0.85 true proportion correct (\simALaterInfo\% after the first third of the session) and
@@ -329,9 +330,9 @@ matters only until the neighbour rule takes over, and not at all in a subject's 
 \begin{enumerate}
   \item Choose the condition on the start screen: menus set the plane, the highlights (congruent or rotated), the
         views (designs 1, 2, 2b and 3 of Section~\ref{sec:views}) and the number of trials. Their defaults and the
-        value of the fixed third variable (\cmd{fixed}) are in \cmd{webapp/config.js}. The session's data record the condition actually run.
+        value of the fixed third variable (\cmd{FIXED}) are in \cmd{webapp/stimulus.js}. The session's data record the condition actually run.
   \item Open \cmd{webapp/index.html} in Chrome (full screen), enter a subject ID and press Start. Respond with the
-        arrow keys (up, left, right) or by clicking. The images are shown for 1 second. Set \cmd{n\_trials} for a
+        arrow keys (up, left, right) or by clicking. The images are shown for 1 second. Use the Trials box for a
         short session.
   \item Download the JSONL at the end and keep each condition's sessions in its own folder (the analysis code
         refuses to pool conditions). \cmd{python python/analyze.py <folder>} plots proportion correct against
