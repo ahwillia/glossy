@@ -194,6 +194,9 @@ const App = (() => {
       cv.width = side; cv.height = side;
       cv.style.width = cv.style.height = `${lay.a}px`;
       cv.style.left = `${lay.w / 2 + cx - lay.a / 2}px`; cv.style.top = `${lay.up + cyk - lay.a / 2}px`;
+      // Clip the canvas to the disc: the corners of its square would otherwise cover the edge of a neighbouring
+      // disc (the bottom of the top image), and take clicks meant for the background.
+      if (CIRCLE) cv.style.borderRadius = "50%";
       cv.dataset.position = String(k + 1);
       stim.appendChild(cv);
       return cv;
