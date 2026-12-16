@@ -406,6 +406,7 @@ const App = (() => {
                                                : "the up, left or right arrow key (top, bottom left, bottom right image)";
     for (const b of document.querySelectorAll(".dl-jsonl")) b.onclick = downloadJSONL;
     for (const b of document.querySelectorAll(".dl-csv")) b.onclick = downloadCSV;
+    $("go").disabled = false; $("go").textContent = "Start";   // the scripts, renders.js included, have loaded
     $("go").onclick = () => {
       const subject = $("subject").value.trim(), session = $("session").value.trim();
       if (!subject) { $("subject").focus(); return; }

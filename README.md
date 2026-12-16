@@ -20,6 +20,14 @@ shows the stimuli of all six fields.
 
 ## Running a session
 
+**Online:** the repository is served with GitHub Pages, so a pilot observer only needs the link
+(`https://ahwillia.github.io/glossy/`, which forwards to the app). The page downloads about 22 MB of images
+before Start becomes active. At the end the observer downloads the JSONL file and sends it to you: nothing is
+uploaded anywhere. The browser also keeps a copy, and remembers where the observer's trial sequence stopped, so
+later sessions should use the same browser and subject ID. Their display is uncalibrated, so treat these as
+pilot data.
+
+**Locally:** 
 Open `webapp/index.html` in Chrome. No server or installation is needed. Enter a subject ID and choose the
 condition on the start screen:
 
