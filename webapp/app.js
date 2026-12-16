@@ -99,10 +99,24 @@ const App = (() => {
       angle = Math.atan2(probe[1] - ref[1], probe[0] - ref[0]);
       m = Math.hypot(probe[0] - ref[0], probe[1] - ref[1]);
       requested = pt.requested_distance ?? m;
+    } else if (practice || isCatch) {
+      // Easy trials: always the full step. Draw a reference and direction, step whichever way (the direction or
+      // its opposite) has more room, and redraw until the full step fits inside the box.
+      requested = practice ? C.practice_magnitude : C.catch_magnitude;
+      for (let tries = 0; ; tries++) {
+        ref = [2 * rand() - 1, 2 * rand() - 1];
+        d = randint(C.n_directions); angle = 2 * Math.PI * d / C.n_directions;
+        const fwd = rayLimit(ref[0], ref[1], Math.cos(angle), Math.sin(angle));
+        const back = rayLimit(ref[0], ref[1], -Math.cos(angle), -Math.sin(angle));
+        if (back > fwd) angle += Math.PI;
+        if (Math.max(fwd, back) >= requested || tries >= 1000) break;
+      }
+      m = Math.min(requested, rayLimit(ref[0], ref[1], Math.cos(angle), Math.sin(angle)));
+      probe = [ref[0] + m * Math.cos(angle), ref[1] + m * Math.sin(angle)];
     } else {
       ref = [2 * rand() - 1, 2 * rand() - 1];
       d = randint(C.n_directions); angle = 2 * Math.PI * d / C.n_directions;
-      requested = practice ? C.practice_magnitude : isCatch ? C.catch_magnitude : 10 ** staircases[d].logm;
+      requested = 10 ** staircases[d].logm;
       const c = Math.cos(angle), s = Math.sin(angle);
       m = Math.min(requested, rayLimit(ref[0], ref[1], c, s));
       probe = [ref[0] + m * c, ref[1] + m * s];

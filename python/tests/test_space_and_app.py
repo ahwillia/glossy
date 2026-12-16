@@ -177,3 +177,18 @@ def test_trial_images_use_the_plane(app):
     assert len(tr["stats"]) == 3
     refs = [s for k, s in enumerate(tr["stats"]) if k + 1 != tr["odd"]]
     assert refs[0]["mean"] == pytest.approx(refs[1]["mean"])     # the two references are identical (experiment 1)
+
+
+def test_practice_and_catch_get_the_full_step(app):
+    """Easy trials must not be cut short at the box edge (they used to be, in about 1 trial in 5)."""
+    c = app(catch_rate=1.0)
+    out = json.loads(c.eval("""const st = App.makeStaircases(), r = [];
+        for (let k = 0; k < 150; k++) for (const pr of [true, false]) {
+          const t = App.planTrial(st, pr);
+          r.push({practice: t.practice, isCatch: t.isCatch, requested: t.requested, m: t.magnitude, probe: t.probe,
+                  dist: Math.hypot(t.probe[0] - t.ref[0], t.probe[1] - t.ref[1])}); }
+        JSON.stringify(r)"""))
+    assert sum(o["practice"] for o in out) == 150 and sum(o["isCatch"] for o in out) == 150
+    for o in out:
+        assert o["m"] == pytest.approx(o["requested"]) and o["dist"] == pytest.approx(o["requested"])
+        assert max(abs(v) for v in o["probe"]) <= 1 + 1e-9
