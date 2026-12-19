@@ -47,7 +47,11 @@ window.STIMULUS = (() => {
     size: SP.n,
     scripts: ["renders.js"],                                // 22 MB: loaded by the core while the start screen shows "Loading…"
     axes: opt => SP.planes[opt.plane],
-    config: { gamma: 2.2, background: 0.2, aperture: "circle", aperture_edge_px: EDGE, interleaved: { alpha: 0.3 } },
+    // Each session starts with the core's two display checks, and both only save their result in the header.
+    // card_match: the screen's size, from matching a rectangle to a bank card. gamma_match: the display's gamma,
+    // from brightness matching; the images still use the nominal gamma of 2.2.
+    config: { gamma: 2.2, background: 0.2, aperture: "circle", aperture_edge_px: EDGE, interleaved: { alpha: 0.3 },
+              card_match: "log", gamma_match: "log" },
     options: [
       { id: "plane", label: "Plane", value: "gloss_albedo", choices: Object.keys(SP.planes).map(p => [p, planeText(p)]) },
       { id: "highlights", label: "Highlights", value: "congruent",

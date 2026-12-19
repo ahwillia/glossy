@@ -16,3 +16,5 @@ data/
 fits/
 # the oddity core, downloaded by python/core.py for the tests and the simulator
 .oddity-core/
+# a test page that loads the oddity core from a local copy next to this repository
+webapp/_local.html

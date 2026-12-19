@@ -10,7 +10,7 @@ studio environment, in a three-dimensional space of
 with optional **incongruent highlights** (the specular image rotated 180°, so the highlights no longer sit on the
 bumps that would produce them). A browser app runs a three-image odd-one-out task in one plane of the space at a
 time and saves every answer. The task itself is the [oddity](https://github.com/ahwillia/oddity) core, loaded at
-a fixed version (`v0.1.1`); this repository holds the stimuli and the code that makes them. Fitting a model of the threshold field, such as the Wishart process psychophysical
+a fixed version (`v0.4.0`); this repository holds the stimuli and the code that makes them. Fitting a model of the threshold field, such as the Wishart process psychophysical
 model (WPPM, [psyphy](https://github.com/flatironinstitute/psyphy)), is done separately from the saved session files
 (see [Data format](#data-format)); this repository has no model-fitting dependencies.
 
@@ -45,8 +45,19 @@ Answer with the arrow keys (↑ top, ← bottom left, → bottom right) or by cl
 download the JSONL file. The condition can also be set in the page address, for example
 `webapp/index.html?plane=gloss_scale&highlights=rotated&views=1&trials=100`; adding `&lock=1` hides the menus.
 
+**Display checks.** Each session starts with two short steps, and both only save their result in the session
+header; the images are not changed.
+
+- **Screen size** (`card_match`): the observer makes a rectangle the size of a credit, bank or ID card held
+  against the screen, twice. This gives pixels per millimetre and the size of an image in millimetres. It is
+  reused for 30 days on the same screen.
+- **Gamma** (`gamma_match`): five brightness matches, about a minute. The images still use the nominal gamma of
+  2.2. It is reused for 12 hours.
+
+Add `&card_match=off` or `&gamma_match=off` to the address to skip one.
+
 Display gamma, timing and placement settings are the core's defaults
-([`core/config.js`](https://github.com/ahwillia/oddity/blob/v0.1.1/core/config.js)), with this experiment's
+([`core/config.js`](https://github.com/ahwillia/oddity/blob/v0.4.0/core/config.js)), with this experiment's
 changes in `config` in `webapp/stimulus.js`. The fixed value of the third variable is `FIXED` there. A copy of
 all settings is saved with every session.
 
