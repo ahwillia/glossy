@@ -173,7 +173,7 @@ def _views(ctx, k=30):
 
 
 def test_runs_the_pinned_core():
-    assert core.version() == "v0.4.0"
+    assert core.version() == "v0.6.2"
     ctx = MiniRacer()
     ctx.eval(CORE_STUBS + core.source("config.js") + core.source("placement.js") + core.source("task.js"))
     assert "v" + _js(ctx, "Task.VERSION") == core.version()

@@ -10,7 +10,7 @@ studio environment, in a three-dimensional space of
 with optional **incongruent highlights** (the specular image rotated 180°, so the highlights no longer sit on the
 bumps that would produce them). A browser app runs a three-image odd-one-out task in one plane of the space at a
 time and saves every answer. The task itself is the [oddity](https://github.com/ahwillia/oddity) core, loaded at
-a fixed version (`v0.4.0`); this repository holds the stimuli and the code that makes them. Fitting a model of the threshold field, such as the Wishart process psychophysical
+a fixed version (`v0.6.2`); this repository holds the stimuli and the code that makes them. Fitting a model of the threshold field, such as the Wishart process psychophysical
 model (WPPM, [psyphy](https://github.com/flatironinstitute/psyphy)), is done separately from the saved session files
 (see [Data format](#data-format)); this repository has no model-fitting dependencies.
 
@@ -57,17 +57,21 @@ header; the images are not changed.
 Add `&card_match=off` or `&gamma_match=off` to the address to skip one.
 
 Display gamma, timing and placement settings are the core's defaults
-([`core/config.js`](https://github.com/ahwillia/oddity/blob/v0.4.0/core/config.js)), with this experiment's
+([`core/config.js`](https://github.com/ahwillia/oddity/blob/v0.6.2/core/config.js)), with this experiment's
 changes in `config` in `webapp/stimulus.js`. The fixed value of the third variable is `FIXED` there. A copy of
 all settings is saved with every session.
 
 **Trial placement.** 50 reference points are active at once and shown in turn. Each has its own direction and its own
-staircase aiming at 2/3 correct. A reference retires after at least 2 correct and 2 wrong answers, and the next point
+staircase aiming at 85% correct (where a trial says most about the threshold, which is itself the 2/3 point). A reference retires after at least 2 correct and 2 wrong answers, and the next point
 of a scrambled Sobol sequence over position and direction replaces it. New references start at the distance where
 their nearest retired neighbours ended. The browser remembers each subject's sequence position and retired
 references per condition, so later sessions continue where the last one stopped. See the core's `placement.js`
 and `doc.pdf`, Section 6. The starting distance `alpha` (`config.interleaved` in `stimulus.js`) should be tuned
 with pilot data.
+
+**If an image looks wrong:** add `debug=1` to the address. The images then stay up until you answer, with no pause
+between trials, and pressing **C** before answering saves a PNG of what the three canvases hold and says whether
+it is what the code computed. Debug sessions are not data.
 
 ## Analysing data
 
